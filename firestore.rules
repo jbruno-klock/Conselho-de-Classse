@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVE HELPERS ====================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'jbruno.klock@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMatriculaId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 32 && id.matches('^[0-9]+$');
+    }
+
+    function isValidRoom(roomId) {
+      return roomId is string && roomId == 'conselho-3serie-2026';
+    }
+
+    function isValidGrade(v) {
+      return (v is int || v is float) && v >= 0 && v <= 10;
+    }
+
+    function isValidNonNegativeInt(v, maxVal) {
+      return (v is int || v is float) && v >= 0 && v <= maxVal;
+    }
+
+    function isValidPercent(v) {
+      return (v is int || v is float) && v >= 0 && v <= 100;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email == request.auth.token.email
+        && data.role is string && (data.role == 'teacher' || (data.role == 'admin' && isAdmin()))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCouncilRecord(data) {
+      return data.keys().hasAll([
+          'recordId', 'roomId', 'status', 'obs', 'isRemoved', 'removedReason',
+          'hasGradeEdit', 'isAddedFromPendente', 'updatedByUid', 'updatedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recordId', 'roomId', 'status', 'obs', 'isRemoved', 'removedReason',
+          'hasGradeEdit', 's1', 's2', 'mp', 'ef', 'nec', 'mf', 'gap', 'faltas', 'pres',
+          'isAddedFromPendente', 'turma', 'num', 'matricula', 'nome', 'pv', 'disciplina',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 140
+        && isValidRoom(data.roomId)
+        && data.status is string && data.status in ['pendente', 'aprovado', 'retido']
+        && data.obs is string && data.obs.size() <= 500
+        && data.isRemoved is bool
+        && data.removedReason is string && data.removedReason.size() <= 200
+        && data.hasGradeEdit is bool
+        && data.isAddedFromPendente is bool
+        && (!('s1' in data) || isValidGrade(data.s1))
+        && (!('s2' in data) || isValidGrade(data.s2))
+        && (!('mp' in data) || isValidGrade(data.mp))
+        && (!('ef' in data) || isValidGrade(data.ef))
+        && (!('nec' in data) || isValidGrade(data.nec))
+        && (!('mf' in data) || isValidGrade(data.mf))
+        && (!('gap' in data) || isValidGrade(data.gap))
+        && (!('faltas' in data) || isValidNonNegativeInt(data.faltas, 500))
+        && (!('pres' in data) || isValidPercent(data.pres))
+        && (!('turma' in data) || (data.turma is string && data.turma.size() >= 1 && data.turma.size() <= 32))
+        && (!('num' in data) || isValidNonNegativeInt(data.num, 999))
+        && (!('matricula' in data) || isValidNonNegativeInt(data.matricula, 999999999))
+        && (!('nome' in data) || (data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 140))
+        && (!('pv' in data) || (data.pv is string && data.pv.size() <= 16))
+        && (!('disciplina' in data) || (data.disciplina is string && data.disciplina.size() >= 1 && data.disciplina.size() <= 80))
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentOverride(data, matriculaId) {
+      return data.keys().hasAll([
+          'matricula', 'roomId', 'nome', 'turma', 'pv', 'nota_geral',
+          'isRemoved', 'removedReason', 'updatedByUid', 'updatedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'matricula', 'roomId', 'nome', 'turma', 'pv', 'nota_geral',
+          'isRemoved', 'removedReason', 'updatedByUid', 'updatedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.matricula is string && data.matricula == matriculaId && isValidMatriculaId(data.matricula)
+        && isValidRoom(data.roomId)
+        && data.nome is string && data.nome.size() <= 140
+        && data.turma is string && data.turma.size() <= 32
+        && data.pv is string && data.pv.size() <= 16
+        && data.nota_geral is string && data.nota_geral.size() <= 600
+        && data.isRemoved is bool
+        && data.removedReason is string && data.removedReason.size() <= 200
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResolvedPendente(data) {
+      return data.keys().hasAll([
+          'pendId', 'roomId', 'ef', 'mf',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'pendId', 'roomId', 'ef', 'mf',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.pendId is string && data.pendId.size() >= 1 && data.pendId.size() <= 140
+        && isValidRoom(data.roomId)
+        && isValidGrade(data.ef)
+        && isValidGrade(data.mf)
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data, userId) {
+      return data.keys().hasAll(['uid', 'roomId', 'displayName', 'activeTab', 'lastSeen'])
+        && data.keys().hasOnly(['uid', 'roomId', 'displayName', 'activeTab', 'lastSeen'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && isValidRoom(data.roomId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.activeTab is string && data.activeTab in ['alunos', 'disciplinas', 'matriz', 'pendentes', 'removidos']
+        && data.lastSeen is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Collaborative Council Record Overrides (Per Student-Discipline)
+    match /council_records/{docId} {
+      allow get: if isValidId(docId) && isVerifiedUser() && (resource == null || existing().roomId == 'conselho-3serie-2026');
+      allow list: if isVerifiedUser() && resource.data.roomId == 'conselho-3serie-2026';
+
+      allow create: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidCouncilRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidCouncilRecord(incoming())
+        && incoming().recordId == existing().recordId
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            // Action: Deliberation (status / Ata obs)
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'obs', 'updatedByUid', 'updatedByName', 'updatedAt'])
+          )
+          || (
+            // Action: Grade edit (and optional removal if MF >= 5.0)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'hasGradeEdit', 's1', 's2', 'mp', 'ef', 'nec', 'mf', 'gap', 'faltas', 'pres',
+              'isRemoved', 'removedReason', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+          || (
+            // Action: Remove or restore record from council
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'isRemoved', 'removedReason', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+          || (
+            // Action: Excel spreadsheet import (grades + optional status/obs/removal)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'obs', 'hasGradeEdit', 's1', 's2', 'mp', 'ef', 'nec', 'mf', 'gap',
+              'faltas', 'pres', 'isRemoved', 'removedReason',
+              'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 3. Collaborative Student Metadata Overrides & Student-Level Removals
+    match /student_overrides/{matriculaId} {
+      allow get: if isValidMatriculaId(matriculaId) && isVerifiedUser() && (resource == null || existing().roomId == 'conselho-3serie-2026');
+      allow list: if isVerifiedUser() && resource.data.roomId == 'conselho-3serie-2026';
+
+      allow create: if isValidMatriculaId(matriculaId)
+        && isVerifiedUser()
+        && isValidStudentOverride(incoming(), matriculaId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidMatriculaId(matriculaId)
+        && isVerifiedUser()
+        && isValidStudentOverride(incoming(), matriculaId)
+        && incoming().matricula == existing().matricula
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            // Action: Edit student metadata & general note
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'nome', 'turma', 'pv', 'nota_geral', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+          || (
+            // Action: Remove or restore student from council
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'isRemoved', 'removedReason', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidMatriculaId(matriculaId) && isAdmin();
+    }
+
+    // 4. Resolved Pendentes (EF Grade Launches)
+    match /resolved_pendentes/{docId} {
+      allow get: if isValidId(docId) && isVerifiedUser() && (resource == null || existing().roomId == 'conselho-3serie-2026');
+      allow list: if isVerifiedUser() && resource.data.roomId == 'conselho-3serie-2026';
+
+      allow create: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidResolvedPendente(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidResolvedPendente(incoming())
+        && incoming().pendId == existing().pendId
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'ef', 'mf', 'updatedByUid', 'updatedByName', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 5. Live Teacher Presence (Non-PII)
+    match /presence/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (resource == null || existing().roomId == 'conselho-3serie-2026');
+      allow list: if isVerifiedUser() && resource.data.roomId == 'conselho-3serie-2026';
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPresence(incoming(), userId)
+        && incoming().lastSeen == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPresence(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().roomId == existing().roomId
+        && incoming().lastSeen == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeTab', 'lastSeen']);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated teacher or coordinator profile storing PII isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teacher", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "CouncilRecordOverride": {
+      "title": "CouncilRecordOverride",
+      "description": "Granular real-time deliberation, grade adjustment, removal state, or promoted pending record for a student-discipline pair in the council room.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "aprovado", "retido"]
+        },
+        "obs": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isRemoved": {
+          "type": "boolean"
+        },
+        "removedReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "hasGradeEdit": {
+          "type": "boolean"
+        },
+        "s1": {
+          "type": "number"
+        },
+        "s2": {
+          "type": "number"
+        },
+        "mp": {
+          "type": "number"
+        },
+        "ef": {
+          "type": "number"
+        },
+        "nec": {
+          "type": "number"
+        },
+        "mf": {
+          "type": "number"
+        },
+        "gap": {
+          "type": "number"
+        },
+        "faltas": {
+          "type": "number"
+        },
+        "pres": {
+          "type": "number"
+        },
+        "isAddedFromPendente": {
+          "type": "boolean"
+        },
+        "turma": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "num": {
+          "type": "number"
+        },
+        "matricula": {
+          "type": "number"
+        },
+        "nome": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "pv": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "disciplina": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "roomId",
+        "status",
+        "obs",
+        "isRemoved",
+        "removedReason",
+        "hasGradeEdit",
+        "isAddedFromPendente",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentOverride": {
+      "title": "StudentOverride",
+      "description": "Granular student metadata edits, general council observation, and student-level council removal status.",
+      "type": "object",
+      "properties": {
+        "matricula": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[0-9]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "turma": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "pv": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "nota_geral": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isRemoved": {
+          "type": "boolean"
+        },
+        "removedReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "matricula",
+        "roomId",
+        "nome",
+        "turma",
+        "pv",
+        "nota_geral",
+        "isRemoved",
+        "removedReason",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResolvedPendente": {
+      "title": "ResolvedPendente",
+      "description": "Tracks Exame Final grade launches for students previously missing EF scores.",
+      "type": "object",
+      "properties": {
+        "pendId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ef": {
+          "type": "number"
+        },
+        "mf": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pendId",
+        "roomId",
+        "ef",
+        "mf",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherPresence": {
+      "title": "TeacherPresence",
+      "description": "Non-PII live teacher presence heartbeat inside the collaborative council room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "activeTab": {
+          "type": "string",
+          "enum": ["alunos", "disciplinas", "matriz", "pendentes", "removidos"]
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "roomId", "displayName", "activeTab", "lastSeen"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private teacher/coordinator profile documents containing PII (email), strictly accessible only to the owner or admin."
+    },
+    "/council_records/{docId}": {
+      "schema": {
+        "$ref": "#/entities/CouncilRecordOverride"
+      },
+      "description": "Granular real-time student-discipline deliberation, grade edits, removals, and promoted pending records for room conselho-3serie-2026."
+    },
+    "/student_overrides/{matriculaId}": {
+      "schema": {
+        "$ref": "#/entities/StudentOverride"
+      },
+      "description": "Granular real-time student metadata overrides, general notes, and student-level removals for room conselho-3serie-2026."
+    },
+    "/resolved_pendentes/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ResolvedPendente"
+      },
+      "description": "Granular real-time Exame Final grade launches resolving pending entries in room conselho-3serie-2026."
+    },
+    "/presence/{userId}": {
+      "schema": {
+        "$ref": "#/entities/TeacherPresence"
+      },
+      "description": "Non-PII active teacher presence indicators in room conselho-3serie-2026."
+    }
+  }
+}

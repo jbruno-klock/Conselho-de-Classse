@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-fleming-dark: #124C2F;
+  --color-fleming-green: #1B6B42;
+  --color-fleming-mint: #5CB37D;
+  --color-fleming-light: #ECF5F0;
+  --color-fleming-orange: #E85A26;
+  --color-fleming-orange-dark: #C84819;
+  --color-fleming-orange-soft: #FFF1EB;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F4F7F5;
+    color: #16261E;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes pulse-live {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.animate-live-dot {
+  animation: pulse-live 1.8s ease-in-out infinite;
+}
